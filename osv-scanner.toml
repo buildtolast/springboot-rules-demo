@@ -1,0 +1,23 @@
+# osv-scanner configuration. Every ignored advisory needs a reason and an
+# ignoreUntil date, after which the audit fails again and forces a review.
+#
+# The three below affect Spring Framework 6.2.x, which has no open-source
+# release with the fix (6.2.19 is the last); the fix is in Spring Framework
+# 7.0.9, i.e. a migration to Spring Boot 4. None of the affected features is
+# used: every controller is a @RestController returning JSON, with no
+# Server-Sent Events, no view rendering and no data-binding error rendering.
+
+[[IgnoredVulns]]
+id = "GHSA-pc63-qcmh-9cmg"
+ignoreUntil = 2027-03-31
+reason = "spring-webmvc XsltView SSRF/RCE: only reachable through XsltView view rendering; the app renders no views. Fixed only in Spring 7.0.9 (Spring Boot 4)."
+
+[[IgnoredVulns]]
+id = "GHSA-j9f9-w8pj-32f8"
+ignoreUntil = 2027-03-31
+reason = "spring-webmvc SSE stream corruption with view fragments: the app uses neither Server-Sent Events nor view fragments. Fixed only in Spring 7.0.9 (Spring Boot 4)."
+
+[[IgnoredVulns]]
+id = "GHSA-549f-4rpc-3rw9"
+ignoreUntil = 2027-03-31
+reason = "spring-web XSS via EscapedErrors.getFieldErrors(): the app never renders data-binding errors as HTML. Fixed only in Spring 7.0.9 (Spring Boot 4)."
