@@ -1,0 +1,5 @@
+# osv-scanner configuration. Every ignored advisory needs a reason.
+# Format:
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# reason = "why it cannot be fixed yet"

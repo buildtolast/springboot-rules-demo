@@ -1,0 +1,53 @@
+name: audit
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  schedule:
+    - cron: "0 6 * * 1" # weekly, to catch newly published advisories
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Fails on moderate or higher. Allowed advisories, each with a reason,
+      # live in audit-ci.jsonc next to package-lock.json.
+      - run: npx --yes audit-ci@7 --config audit-ci.jsonc
+  gradle-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      # The build has no dependency lock file, so generate one in CI (via an
+      # init script, without changing the build) for osv-scanner to read.
+      - name: Generate gradle.lockfile
+        run: |
+          echo 'allprojects { dependencyLocking { lockAllConfigurations() } }' > "$RUNNER_TEMP/lock-all.gradle"
+          ./gradlew --no-daemon -q --init-script "$RUNNER_TEMP/lock-all.gradle" dependencies --write-locks
+      - name: Install osv-scanner
+        run: |
+          curl -sSfL -o /usr/local/bin/osv-scanner https://github.com/google/osv-scanner/releases/latest/download/osv-scanner_linux_amd64
+          chmod +x /usr/local/bin/osv-scanner
+          osv-scanner --version
+      # Ignored advisories, each with a reason, live in osv-scanner.toml.
+      - run: osv-scanner scan source --config osv-scanner.toml -L gradle.lockfile
